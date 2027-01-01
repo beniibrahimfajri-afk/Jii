@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dino Island — Petualangan Pertama</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,Arial;background:#b9e8f2}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+.top{position:fixed;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none}
+.card{background:#fffaf0eF;border:2px solid white;border-radius:15px;padding:9px 13px;box-shadow:0 3px 12px #244a3620;color:#244a36}
+h1{font-size:17px;margin:0}.sub{font-size:11px;opacity:.75}.coins{font-weight:800;font-size:16px}
+.bottom{position:fixed;bottom:14px;left:0;right:0;display:flex;justify-content:center;gap:10px;padding:0 12px}
+button{border:0;border-radius:13px;padding:13px 15px;background:#368b58;color:white;font-weight:800;font-size:14px;box-shadow:0 4px 0 #23794b}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #23794b}
+#note{position:fixed;top:75px;left:50%;transform:translateX(-50%);background:#fffaf0;border-radius:12px;padding:8px 12px;font-size:13px;opacity:0;transition:.2s;pointer-events:none;white-space:nowrap}
+.hint{position:fixed;bottom:76px;left:0;right:0;text-align:center;color:#31533c;font-size:11px;text-shadow:0 1px white;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="top">
+ <div class="card"><h1>🦖 Dino Island</h1><div class="sub">Rumah kecil dinosaurus</div></div>
+ <div class="card coins">🪙 <span id="coins">100</span></div>
+</div>
+<div id="note"></div>
+<div class="hint">Geser layar untuk memutar kamera</div>
+<div class="bottom">
+ <button id="feed">🥬 Beri makan · 10</button>
+ <button id="egg">🥚 Beli telur · 30</button>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+const canvas=document.querySelector('#game');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb9e8f2);scene.fog=new THREE.Fog(0xb9e8f2,16,30);
+const camera=new THREE.PerspectiveCamera(34,innerWidth/innerHeight,.1,100);
+scene.add(new THREE.HemisphereLight(0xffffff,0x73936c,2));
+const sun=new THREE.DirectionalLight(0xfff0cf,2.2);sun.position.set(-5,10,6);sun.castShadow=true;scene.add(sun);
+const material=c=>new THREE.MeshStandardMaterial({color:c,roughness:1});
+const green=material(0x79b95c),dark=material(0x478447),cream=material(0xf2dfad),belly=material(0xb6cf7b),wood=material(0x94653d);
+function mesh(g,m,x,y,z,parent=scene){const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;parent.add(o);return o}
+mesh(new THREE.CylinderGeometry(5.7,5.95,.55,10),material(0xd9b878),0,-.48,0);
+mesh(new THREE.CylinderGeometry(5.55,5.65,.2,10),material(0x8fc96a),0,-.1,0);
+mesh(new THREE.CircleGeometry(1,32),material(0x4cbfd1),-2,.015,1.7).rotation.x=-Math.PI/2;
+function tree(x,z,s){const g=new THREE.Group();g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g);mesh(new THREE.CylinderGeometry(.12,.17,.8,6),wood,0,.4,0,g);mesh(new THREE.ConeGeometry(.72,1.5,7),dark,0,1.45,0,g);mesh(new THREE.ConeGeometry(.5,1.1,7),green,0,2.05,0,g)}
+tree(-3.6,-2.7,.9);tree(3.6,-2.7,1);tree(3.7,2.7,.8);tree(-3.8,2.8,.75);
+for(let i=0;i<10;i++){let a=i*Math.PI/5;mesh(new THREE.BoxGeometry(.12,.5,.12),wood,Math.cos(a)*4.8,.2,Math.sin(a)*4.8)}
+const dino=new THREE.Group();scene.add(dino);dino.position.set(.4,0,0);
+function ball(x,y,z,sx,sy,sz,m){const o=mesh(new THREE.SphereGeometry(1,12,9),m,x,y,z,dino);o.scale.set(sx,sy,sz);return o}
+ball(0,.78,0,.92,.6,.62,green);ball(.7,1.05,0,.57,.47,.48,green);ball(.05,.36,0,.68,.16,.46,belly);ball(-.95,.8,0,.53,.11,.11,green);
+const frill=ball(.96,1.22,0,.28,.6,.62,dark);
+for(const z of [-.34,.34]){ball(1.02,1.2,z,.09,.1,.07,material(0xffffff));ball(1.07,1.2,z*1.12,.045,.055,.04,material(0x17241a));
+const h=mesh(new THREE.ConeGeometry(.12,.48,5),cream,1.2,1.57,z,dino);h.rotation.z=-.35;
+const h2=mesh(new THREE.ConeGeometry(.09,.26,5),cream,.72,1.55,z*1.4,dino);h2.rotation.z=.25}
+ball(1.24,.92,0,.18,.13,.2,green);
+const legs=[];for(const x of [-.5,.5])for(const z of [-.38,.38])legs.push(mesh(new THREE.BoxGeometry(.27,.53,.27),green,x,.34,z,dino));
+let coins=100;const coinText=document.querySelector('#coins'),note=document.querySelector('#note');
+function say(t){note.textContent=t;note.style.opacity=1;clearTimeout(say.timer);say.timer=setTimeout(()=>note.style.opacity=0,1600)}
+document.querySelector('#feed').onclick=()=>{if(coins<10)return say('Koin belum cukup!');coins-=10;coinText.textContent=coins;say('Triceratops senang makan! 🥬')};
+document.querySelector('#egg').onclick=()=>{if(coins<30)return say('Koin belum cukup!');coins-=30;coinText.textContent=coins;say('Telur berhasil dibeli! 🥚')};
+let drag=false,px=0,rotation=0;canvas.addEventListener('pointerdown',e=>{drag=true;px=e.clientX;canvas.setPointerCapture(e.pointerId)});canvas.addEventListener('pointermove',e=>{if(drag){rotation+=(e.clientX-px)*.009;px=e.clientX}});canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
+function resize(){camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)}addEventListener('resize',resize);
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const t=clock.getElapsedTime();dino.position.y=Math.sin(t*2)*.035;dino.rotation.y=Math.sin(t*.6)*.1;legs.forEach((l,i)=>l.rotation.x=Math.sin(t*3+i*1.5)*.06);camera.position.set(10*Math.sin(rotation),8.5,10*Math.cos(rotation));camera.lookAt(0,.35,0);renderer.render(scene,camera)}animate();
+</script>
+</body>
+</html>
